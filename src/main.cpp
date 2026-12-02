@@ -7,11 +7,13 @@
 #include "VAO.h"
 #include "VBO.h"
 #include "EBO.h"
+#include "Texture.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 glm::vec2 playerPos = glm::vec2(400.0f, 300.0f);
+glm::vec2 playerPos2 = glm::vec2(400.0f, 300.0f);
 float playerSpeed = 300.0f; // Скорость в пикселях в секунду
 
 float deltaTime = 0.0f;
@@ -110,26 +112,11 @@ int main()
     EBO1.Unbind();
 
     // Текстура
-    int widthImg, heightImg, numColCh;
-    stbi_set_flip_vertically_on_load(true);
-    unsigned char *bytes = stbi_load("Textures/pop_cat.png", &widthImg, &heightImg, &numColCh, STBI_rgb_alpha);
+    Texture crab("Textures/crabik/crabik_red.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
+    //crab.texUnit(shaderProgram, "tex0", 0);
 
-    GLuint texture;
-    glGenTextures(1, &texture);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, widthImg, heightImg, 0, GL_RGBA, GL_UNSIGNED_BYTE, bytes);
-    glGenerateMipmap(GL_TEXTURE_2D);
-
-    stbi_image_free(bytes);
-    glBindTexture(GL_TEXTURE_2D, 0);
+    Texture crab2("Textures/crabik/crabik_red.png", GL_TEXTURE_2D, GL_TEXTURE1, GL_RGBA, GL_UNSIGNED_BYTE);
+    //crab2.texUnit(shaderProgram, "tex0", 0);
 
     GLuint tex0Uni = glGetUniformLocation(shaderProgram.ID, "tex0");
     shaderProgram.Activate();
@@ -144,6 +131,10 @@ int main()
     float scrHeight = 800.0f;
     glm::mat4 projection = glm::ortho(0.0f, scrWidth, scrHeight, 0.0f, -1.0f, 1.0f);
     // Main while loop
+    // Включаем смешивание цветов (достаточно вызвать один раз при инициализации)
+    glEnable(GL_BLEND);
+    // Устанавливаем стандартную формулу прозрачности
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     while (!glfwWindowShouldClose(window))
     {
         // 1. Расчет времени
@@ -164,14 +155,14 @@ int main()
         // 4. Формируем матрицу модели (важен порядок: сначала перенос, потом масштаб!)
         glm::mat4 model = glm::mat4(1.0f);                         // Единичная матрица
         model = glm::translate(model, glm::vec3(playerPos, 0.0f)); // Сдвигаем в playerPos
-        model = glm::scale(model, glm::vec3(50.0f, 50.0f, 1.0f));  // Размер квадрата 50x50 пикселей
+        model = glm::scale(model, glm::vec3(64.0f, 64.0f, 1.0f));  // Размер квадрата 50x50 пикселей
 
         // 5. Отправляем матрицы в шейдер через glm::value_ptr
         glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
         glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
 
         // Bind the VAO so OpenGL knows to use it
-        glBindTexture(GL_TEXTURE_2D, texture);
+        crab.Bind();
         VAO1.Bind();
         // Draw the triangle using the GL_TRIANGLES primitive
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
@@ -186,7 +177,7 @@ int main()
     VAO1.Delete();
     VBO1.Delete();
     EBO1.Delete();
-    glDeleteTextures(1, &texture);
+    crab.Delete();
     shaderProgram.Delete();
     // Delete window before ending the program
     glfwDestroyWindow(window);
