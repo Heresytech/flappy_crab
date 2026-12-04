@@ -113,14 +113,12 @@ int main()
 
     // Текстура
     Texture crab("Textures/crabik/crabik_red.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
-    //crab.texUnit(shaderProgram, "tex0", 0);
+    crab.texUnit(shaderProgram, "tex0", 0);
 
-    Texture crab2("Textures/crabik/crabik_red.png", GL_TEXTURE_2D, GL_TEXTURE1, GL_RGBA, GL_UNSIGNED_BYTE);
-    //crab2.texUnit(shaderProgram, "tex0", 0);
+    Texture crab2("Textures/test_Texture/pop_cat.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
+    crab2.texUnit(shaderProgram, "tex0", 0);
 
-    GLuint tex0Uni = glGetUniformLocation(shaderProgram.ID, "tex0");
     shaderProgram.Activate();
-    glUniform1i(tex0Uni, 0);
 
     // Получаем локации uniform-переменных до цикла
     int modelLoc = glGetUniformLocation(shaderProgram.ID, "uModel");
@@ -149,23 +147,35 @@ int main()
         // Clean the back buffer and assign the new color to it
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // Tell OpenGL which Shader Program we want to use
+        // --- ВНУТРИ ЦИКЛА while ---
         shaderProgram.Activate();
+        VAO1.Bind(); // <--- ОБЯЗАТЕЛЬНО привязываем VAO до отрисовки!
 
-        // 4. Формируем матрицу модели (важен порядок: сначала перенос, потом масштаб!)
-        glm::mat4 model = glm::mat4(1.0f);                         // Единичная матрица
-        model = glm::translate(model, glm::vec3(playerPos, 0.0f)); // Сдвигаем в playerPos
-        model = glm::scale(model, glm::vec3(64.0f, 64.0f, 1.0f));  // Размер квадрата 50x50 пикселей
+        // Рисуем первого краба
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(playerPos, 0.0f));
+        model = glm::scale(model, glm::vec3(64.0f, 64.0f, 1.0f));
 
-        // 5. Отправляем матрицы в шейдер через glm::value_ptr
         glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
         glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
 
-        // Bind the VAO so OpenGL knows to use it
+        glActiveTexture(GL_TEXTURE0); // Явно активируем 0-й слот
         crab.Bind();
-        VAO1.Bind();
-        // Draw the triangle using the GL_TRIANGLES primitive
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        // Рисуем второго персонажа (перезаписываем 0-й слот новой текстурой)
+        glm::mat4 model2 = glm::mat4(1.0f);
+        model2 = glm::translate(model2, glm::vec3(playerPos2, 0.0f));
+        model2 = glm::scale(model2, glm::vec3(64.0f, 64.0f, 1.0f));
+
+        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model2));
+
+        glActiveTexture(GL_TEXTURE0);
+        crab2.Bind();
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+        // crab.Unbind();
+
         // Swap the back buffer with the front buffer
         glfwSwapBuffers(window);
         // Take care of all GLFW events
