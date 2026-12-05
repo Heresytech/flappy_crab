@@ -5,6 +5,7 @@
 #include "stb_image.h"
 #include "shaderClass.h"
 #include "VAO.h"
+#include "Sprite.h"
 #include "VBO.h"
 #include "EBO.h"
 #include "Texture.h"
@@ -13,7 +14,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 glm::vec2 playerPos = glm::vec2(400.0f, 300.0f);
-glm::vec2 playerPos2 = glm::vec2(400.0f, 300.0f);
+
 float playerSpeed = 300.0f; // Скорость в пикселях в секунду
 
 float deltaTime = 0.0f;
@@ -110,13 +111,21 @@ int main()
     VAO1.Unbind();
     VBO1.Unbind();
     EBO1.Unbind();
+    
+     // Настраиваем ортографическую камеру (800x800, центр координат 0,0 посередине экрана)
+    float scrWidth = 800.0f;
+    float scrHeight = 800.0f;
+    glm::mat4 projection = glm::ortho(0.0f, scrWidth, scrHeight, 0.0f, -1.0f, 1.0f);
 
     // Текстура
     Texture crab("Textures/crabik/crabik_red.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
     crab.texUnit(shaderProgram, "tex0", 0);
 
-    Texture crab2("Textures/test_Texture/pop_cat.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
+    Texture crab2("Textures/korablik/korablik.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
     crab2.texUnit(shaderProgram, "tex0", 0);
+
+    Sprite player1(&crab2, 256.0f, 256.0f, projection);
+
 
     shaderProgram.Activate();
 
@@ -124,10 +133,7 @@ int main()
     int modelLoc = glGetUniformLocation(shaderProgram.ID, "uModel");
     int projLoc = glGetUniformLocation(shaderProgram.ID, "uProjection");
 
-    // Настраиваем ортографическую камеру (800x800, центр координат 0,0 посередине экрана)
-    float scrWidth = 800.0f;
-    float scrHeight = 800.0f;
-    glm::mat4 projection = glm::ortho(0.0f, scrWidth, scrHeight, 0.0f, -1.0f, 1.0f);
+   
     // Main while loop
     // Включаем смешивание цветов (достаточно вызвать один раз при инициализации)
     glEnable(GL_BLEND);
@@ -150,29 +156,12 @@ int main()
         // --- ВНУТРИ ЦИКЛА while ---
         shaderProgram.Activate();
         VAO1.Bind(); // <--- ОБЯЗАТЕЛЬНО привязываем VAO до отрисовки!
-
+        
+        player1.setPos(playerPos);
         // Рисуем первого краба
-        glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(playerPos, 0.0f));
-        model = glm::scale(model, glm::vec3(64.0f, 64.0f, 1.0f));
+        player1.draw(projLoc, modelLoc);
 
-        glUniformMatrix4fv(projLoc, 1, GL_FALSE, glm::value_ptr(projection));
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
-
-        glActiveTexture(GL_TEXTURE0); // Явно активируем 0-й слот
-        crab.Bind();
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
-        // Рисуем второго персонажа (перезаписываем 0-й слот новой текстурой)
-        glm::mat4 model2 = glm::mat4(1.0f);
-        model2 = glm::translate(model2, glm::vec3(playerPos2, 0.0f));
-        model2 = glm::scale(model2, glm::vec3(64.0f, 64.0f, 1.0f));
-
-        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model2));
-
-        glActiveTexture(GL_TEXTURE0);
-        crab2.Bind();
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+        //player2.draw(projLoc, modelLoc);
 
         // crab.Unbind();
 
@@ -188,6 +177,7 @@ int main()
     VBO1.Delete();
     EBO1.Delete();
     crab.Delete();
+    crab2.Delete();
     shaderProgram.Delete();
     // Delete window before ending the program
     glfwDestroyWindow(window);

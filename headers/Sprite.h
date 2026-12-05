@@ -1,13 +1,7 @@
 #ifndef SPRITE_CLASS_H
 #define SPRITE_CLASS_H
 
-#include "GLFW/glfw3.h"
-#include <cmath>
-#include "stb_image.h"
-#include "shaderClass.h"
-#include "VAO.h"
-#include "VBO.h"
-#include "EBO.h"
+
 #include "Texture.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -16,11 +10,14 @@
 class Sprite
 {
     public:
-    float x, y;
-       Sprite(Texture &texture, float width, float height);
-       ~Sprite(); //деструктор класса для удаления текстуры из памяти
-       void draw(); //ф - ция прорисовки спрайта(в главном цикле)
-       void move(float x, float y);
+    glm::vec2 position = glm::vec2(0.0f, 0.0f);
+    Texture *tex;
+    glm::mat4 projection;
+    float Width, Height;
+       Sprite(Texture *texture, float width, float height, glm::mat4 proj);
+       void draw(int projLoc, int modelLoc); //ф - ция прорисовки спрайта(в главном цикле) аргументы(адрес матрицы проекцииб адрес матрицы модели)
+       void setPos(glm::vec2 pos); //ф - ция установки координат объекта
+       void move(glm::vec2 pos); //ф - ция передвижения
 };
 
 #endif
