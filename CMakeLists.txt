@@ -24,6 +24,7 @@ target_sources(ORGANISED
      ${CMAKE_CURRENT_SOURCE_DIR}/src/shaderClass.cpp
      ${CMAKE_CURRENT_SOURCE_DIR}/src/stb.cpp
      ${CMAKE_CURRENT_SOURCE_DIR}/src/texture.cpp
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/Sprite.cpp
   PUBLIC
     FILE_SET new_Headers #название заголовков(чтобы применять в других целях)
     TYPE HEADERS
@@ -37,6 +38,7 @@ target_sources(ORGANISED
       ${CMAKE_CURRENT_SOURCE_DIR}/headers/shaderClass.h
       ${CMAKE_CURRENT_SOURCE_DIR}/headers/stb_image.h
       ${CMAKE_CURRENT_SOURCE_DIR}/headers/Texture.h
+      ${CMAKE_CURRENT_SOURCE_DIR}/headers/Sprite.h
 )
 
 
@@ -68,7 +70,7 @@ target_sources(GLFW3
 )
 target_link_directories(GLFW3 INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/dependencies/GLFW/lib-mingw-w64/)
 
-
+target_link_libraries(ORGANISED PUBLIC glm)
 #создание исполняемого файла с указанием исходника main.cpp
 add_executable(flappy_crab_app ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp) 
 
