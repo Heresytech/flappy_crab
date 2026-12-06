@@ -20,22 +20,24 @@ float playerSpeed = 300.0f; // Скорость в пикселях в секу�
 float deltaTime = 0.0f;
 float lastFrame = 0.0f;
 
-// Vertices coordinates
+// Vertices(player and stuff) coordinates
 GLfloat vertices[] =
-    {
-        //     COORDINATES     /        COLORS      /   TexCoord  //
-        -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, // Lower left corner
-        -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,  // Upper left corner
-        0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,   // Upper right corner
-        0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f   // Lower right corner
+{
+    //     COORDINATES     /        COLORS      /   TexCoord  //
+        -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f,  0.0f, 0.0f, // Lower left corner
+        -0.5f, 0.5f, 0.0f,   0.0f, 1.0f, 0.0f,  0.0f, 1.0f,  // Upper left corner
+        0.5f, 0.5f, 0.0f,    0.0f, 0.0f, 1.0f,  1.0f, 1.0f,   // Upper right corner
+        0.5f, -0.5f, 0.0f,   1.0f, 1.0f, 1.0f,  1.0f, 0.0f   // Lower right corner
 };
 
-// Indices for vertices order
+// Indices for vertices(player and stuff) order
 GLuint indices[] =
     {
         0, 2, 1, // Upper triangle
         0, 3, 2  // Lower triangle
 };
+
+
 
 void processInput(GLFWwindow *window, float deltaTime)
 {
@@ -43,15 +45,21 @@ void processInput(GLFWwindow *window, float deltaTime)
         glfwSetWindowShouldClose(window, true);
 
     glm::vec2 direction(0.0f);
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        direction.y -= 1.0f; // Вверх -> Y уменьшается
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        direction.y += 1.0f; // Вниз  -> Y увеличивается
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        direction.x -= 1.0f;
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        direction.x += 1.0f;
+    direction.y = 1.0f;
+    
+    double lastTime = glfwGetTime();
+    if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS){
+        playerSpeed = 300.0f;
+        
+           
+        direction.y -= 4.0f; // Вверх -> Y уменьшается
+    }
+    
+    direction.y += 1.0; // Вниз  -> Y увеличивается
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_RELEASE)
+    {
+        playerSpeed = playerSpeed + 0.5f;
+    }
     // Нормализуем вектор только если есть нажатие (деление на 0 вызовет NaN!)
     if (glm::length(direction) > 0.0f)
     {
@@ -107,25 +115,28 @@ int main()
     VAO1.LinkAttrib(VBO1, 1, 3, GL_FLOAT, 8 * sizeof(float), (void *)(3 * sizeof(float)));
     VAO1.LinkAttrib(VBO1, 2, 2, GL_FLOAT, 8 * sizeof(float), (void *)(6 * sizeof(float)));
 
-    // Unbind all to prevent accidentally modifying them
+    // отвязка объектов
     VAO1.Unbind();
     VBO1.Unbind();
     EBO1.Unbind();
     
-     // Настраиваем ортографическую камеру (800x800, центр координат 0,0 посередине экрана)
+     // Настраиваем ортографическую камеру (800x800)
     float scrWidth = 800.0f;
     float scrHeight = 800.0f;
     glm::mat4 projection = glm::ortho(0.0f, scrWidth, scrHeight, 0.0f, -1.0f, 1.0f);
 
-    // Текстура
+    //Текстура
     Texture crab("Textures/crabik/crabik_red.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
     crab.texUnit(shaderProgram, "tex0", 0);
 
-    Texture crab2("Textures/korablik/korablik.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
-    crab2.texUnit(shaderProgram, "tex0", 0);
+    Texture column("Textures/setka/setka3.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
+    column.texUnit(shaderProgram, "tex0", 0);
 
-    Sprite player1(&crab2, 256.0f, 256.0f, projection);
-
+    
+    Sprite player1(&crab, 64.0f, 64.0f, projection);
+    Sprite obstacle(&column, 128.0f, 256.0f, projection);
+    
+    obstacle.setPos({800.0f, 400.0f});
 
     shaderProgram.Activate();
 
@@ -153,14 +164,16 @@ int main()
         // Clean the back buffer and assign the new color to it
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // --- ВНУТРИ ЦИКЛА while ---
+        
         shaderProgram.Activate();
-        VAO1.Bind(); // <--- ОБЯЗАТЕЛЬНО привязываем VAO до отрисовки!
+        VAO1.Bind(); 
         
         player1.setPos(playerPos);
         // Рисуем первого краба
         player1.draw(projLoc, modelLoc);
-
+        
+        obstacle.move({-1.0, 0.0}, deltaTime, 200.0f);
+        obstacle.draw(projLoc, modelLoc);
         //player2.draw(projLoc, modelLoc);
 
         // crab.Unbind();
@@ -176,8 +189,8 @@ int main()
     VAO1.Delete();
     VBO1.Delete();
     EBO1.Delete();
+    column.Delete();
     crab.Delete();
-    crab2.Delete();
     shaderProgram.Delete();
     // Delete window before ending the program
     glfwDestroyWindow(window);
