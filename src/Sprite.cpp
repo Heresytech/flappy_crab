@@ -18,27 +18,16 @@ void Sprite::move(glm::vec2 direction, float delta_time, float speed)
 bool Sprite::aabb_collide(Sprite spr2)
 {
     //рассматриваем от - но спрайта - параметра ф - ции
-    //ширину делим надвое, т.к центр координат в центре спрайта
-    if(((position.x + Width / 2) - (spr2.position.x - spr2.Width / 2) > 0) && ((position.x + Width / 2) - (spr2.position.x - spr2.Width / 2) < spr2.Width / 2)) //лево/право
+    //ширину и высоту делим надвое, т.к центр координат в центре спрайта
+    float x_diff = (position.x + Width / 2) - (spr2.position.x - spr2.Width / 2);
+    float y_diff = (position.y - Height / 2) - (spr2.position.y + spr2.Height / 2);
+
+    if((x_diff > 0.0f && x_diff < spr2.Width) && (y_diff < 0.0f && y_diff > -spr2.Height)) //лево/низ
     {
         return true;
     }
-    else
-    {
-        return false;
-    }
- 
-    // //высоту делим надвое, т.к центр координат в центре спрайта
-    // if(spr2.position.y - spr2.Height / 2 <= position.y + Height / 2) //верх
-    // {
-    //     return true;
-    // }
-
-    // //высоту делим надвое, т.к центр координат в центре спрайта
-    // if(spr2.position.y + spr2.Height / 2 <= position.x - Width / 2) //низ
-    // {
-    //     return true;
-    // }
+    
+    return false;
 }
 
 void Sprite::draw(int projLoc, int modelLoc)
