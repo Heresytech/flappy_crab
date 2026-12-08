@@ -1,10 +1,15 @@
 #include "Obstacle.h"
-
-Obstacle::Obstacle(Texture *texture, float height1, float gap,  glm::mat4 proj) 
+#define WIDTH 100.f
+Obstacle::Obstacle(Texture *texture, float height1, float gap, glm::mat4 proj)
 {
-    column1 = {texture, 128.0f, height1, proj};
-    column2 = {texture, 128.0f, 800.0f - height1 - gap, proj};
-    Height1 = height1;
+    if (height1 + gap < 800.0f && height1 > 0.0f && gap > 0.0f)
+    {
+        column1 = {texture, WIDTH, height1, proj};
+        column2 = {texture, WIDTH, (800.0f - height1 - gap), proj};
+        Gap = gap;
+        Height1 = height1;
+    }
+    
 };
 
 void Obstacle::draw(int projLoc, int modelLoc)
@@ -13,10 +18,11 @@ void Obstacle::draw(int projLoc, int modelLoc)
     column2.draw(projLoc, modelLoc);
 }
 
+//стартовая позиция препятствия
 void Obstacle::setPos_Bottom_Top()
 {
-    column1.position = {800.0f - 128.0f, Height1 / 2};
-    column2.position = {800.0f - 128.0f, 800.0f - column2.Height};
+    column1.position = {(800.0f - WIDTH / 2), Height1 / 2};
+    column2.position = {(800.0f - WIDTH / 2),  800.f - column2.Height / 2};
 }
 
 void Obstacle::move(glm::vec2 pos, float delta_time, float speed)
@@ -27,7 +33,7 @@ void Obstacle::move(glm::vec2 pos, float delta_time, float speed)
 
 bool Obstacle::aabb_collide(Sprite &spr)
 {
-    if(column1.aabb_collide(spr) || column2.aabb_collide(spr))
+    if (column1.aabb_collide(spr) || column2.aabb_collide(spr))
     {
         return true;
     }

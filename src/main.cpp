@@ -7,18 +7,15 @@
 #include "VAO.h"
 #include "Sprite.h"
 #include "VBO.h"
+#include "Obstacle.h"
 #include "EBO.h"
 #include "Texture.h"
-#include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
-
+#include "glm/glm.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+#include "glm/gtc/type_ptr.hpp"
+#include  <vector>
 glm::vec2 playerPos = glm::vec2(400.0f, 300.0f);
 
-float playerSpeed = 300.0f; // Скорость в пикселях в секунду
-
-float deltaTime = 0.0f;
-float lastFrame = 0.0f;
 
 // Vertices(player and stuff) coordinates
 GLfloat vertices[] =
@@ -40,7 +37,9 @@ GLuint indices[] =
 using namespace std;
 int main()
 {
-
+    float playerSpeed = 300.0f; // Скорость в пикселях в секунду
+    float deltaTime = 0.0f;
+    float lastFrame = 0.0f;
     float velocityY = 0.0f;            // Текущая вертикальная скорость
     const float jumpImpulse = -400.0f; // Сила мгновенного рывка вверх (пикс/с)
     const float gravity = 900.0f;     // Постоянная гравитация вниз (пикс/с²)
@@ -113,9 +112,11 @@ int main()
     column.texUnit(shaderProgram, "tex0", 0);
 
     Sprite player1(&crab, 64.0f, 64.0f, projection);      // спрайт игрока
-    Sprite obstacle(&column, 128.0f, 256.0f, projection); // спрайт препятствия
+    
+    Obstacle obst1(&column, 500.0f, 150.0f, projection);
+    obst1.setPos_Bottom_Top();
 
-    obstacle.setPos({400.0f, 400.0f});
+   
 
     shaderProgram.Activate();
 
@@ -168,14 +169,14 @@ int main()
         shaderProgram.Activate();
         VAO1.Bind();
 
-        cout << player1.aabb_collide(obstacle) << endl;
+     
 
         player1.setPos(playerPos);
-        // Рисуем первого краба
+        // Рисуем  краба
         player1.draw(projLoc, modelLoc);
 
-        // obstacle.move({-1.0, 0.0}, deltaTime, 200.0f);
-        obstacle.draw(projLoc, modelLoc);
+      
+        obst1.draw(projLoc, modelLoc);
         // player2.draw(projLoc, modelLoc);
 
         // crab.Unbind();
