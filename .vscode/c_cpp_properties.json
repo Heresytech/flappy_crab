@@ -3,9 +3,10 @@
         {
             "name": "some_name",
             "includePath": [
-                "${workspaceFolder}/include",
+                "${workspaceFolder}/headers",
                 "${workspaceFolder}/./dependencies/GLFW/include",
-                "${workspaceFolder}/./dependencies/glad/include"
+                "${workspaceFolder}/./dependencies/glad/include",
+                "${workspaceFolder}/./dependencies/glm"
             ],
             "compilerPath": "C:/mingw64/bin/g++.exe",
             "cStandard": "c17",
