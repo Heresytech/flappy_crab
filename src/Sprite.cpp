@@ -1,9 +1,15 @@
 #include "Sprite.h"
 #include <iostream>
+
+Sprite::Sprite()
+{
+}
+
 // конструктор класса Sprite
 Sprite::Sprite(Texture *texture, float width, float height, glm::mat4 proj) : tex(texture), Width(width), Height(height), projection(proj)
 {
 }
+
 
 void Sprite::setPos(glm::vec2 pos)
 {
@@ -15,19 +21,12 @@ void Sprite::move(glm::vec2 direction, float delta_time, float speed)
     position += glm::normalize(direction) * delta_time * speed;
 }
 
-bool Sprite::aabb_collide(Sprite spr2)
+bool Sprite::aabb_collide(Sprite &spr2) 
 {
-    //рассматриваем от - но спрайта - параметра ф - ции
-    //ширину и высоту делим надвое, т.к центр координат в центре спрайта
-    float x_diff = (position.x + Width / 2) - (spr2.position.x - spr2.Width / 2);
-    float y_diff = (position.y - Height / 2) - (spr2.position.y + spr2.Height / 2);
+    bool collisionX = std::abs(position.x - spr2.position.x) < (Width + spr2.Width) / 2.0f;
+    bool collisionY = std::abs(position.y - spr2.position.y) < (Height + spr2.Height) / 2.0f;
 
-    if((x_diff > 0.0f && x_diff < spr2.Width) && (y_diff < 0.0f && y_diff > -spr2.Height)) //лево/низ
-    {
-        return true;
-    }
-    
-    return false;
+    return collisionX && collisionY;
 }
 
 void Sprite::draw(int projLoc, int modelLoc)

@@ -22,12 +22,12 @@ float lastFrame = 0.0f;
 
 // Vertices(player and stuff) coordinates
 GLfloat vertices[] =
-{
-    //     COORDINATES     /        COLORS      /   TexCoord  //
-        -0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f,  0.0f, 0.0f, // Lower left corner
-        -0.5f, 0.5f, 0.0f,   0.0f, 1.0f, 0.0f,  0.0f, 1.0f,  // Upper left corner
-        0.5f, 0.5f, 0.0f,    0.0f, 0.0f, 1.0f,  1.0f, 1.0f,   // Upper right corner
-        0.5f, -0.5f, 0.0f,   1.0f, 1.0f, 1.0f,  1.0f, 0.0f   // Lower right corner
+    {
+        //     COORDINATES     /        COLORS      /   TexCoord  //
+        -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, // Lower left corner
+        -0.5f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f,  // Upper left corner
+        0.5f, 0.5f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f,   // Upper right corner
+        0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f   // Lower right corner
 };
 
 // Indices for vertices(player and stuff) order
@@ -37,39 +37,17 @@ GLuint indices[] =
         0, 3, 2  // Lower triangle
 };
 
-
-
-void processInput(GLFWwindow *window, float deltaTime)
-{
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(window, true);
-
-    glm::vec2 direction(0.0f);
-    direction.y = 1.0f;
-    
-    double lastTime = glfwGetTime();
-    if(glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS){
-        playerSpeed = 300.0f;
-        
-           
-        direction.y -= 4.0f; // Вверх -> Y уменьшается
-    }
-    
-    direction.y += 1.0; // Вниз  -> Y увеличивается
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_RELEASE)
-    {
-        playerSpeed = playerSpeed + 0.5f;
-    }
-    // Нормализуем вектор только если есть нажатие (деление на 0 вызовет NaN!)
-    if (glm::length(direction) > 0.0f)
-    {
-        direction = glm::normalize(direction);
-        playerPos += direction * playerSpeed * deltaTime;
-    }
-}
-
+using namespace std;
 int main()
 {
+
+    float velocityY = 0.0f;            // Текущая вертикальная скорость
+    const float jumpImpulse = -400.0f; // Сила мгновенного рывка вверх (пикс/с)
+    const float gravity = 900.0f;     // Постоянная гравитация вниз (пикс/с²)
+    const float maxFallSpeed = 600.0f; // Максимальная скорость падения
+
+  
+   
     // инициализация GLFW
     glfwInit();
 
@@ -80,7 +58,8 @@ int main()
     // говорим либе, что используем CORE profile
     // это значит, что мы используем современные ф-ции
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
+    
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE); // окно не изменить
     // создаем окно GLFW 800x800 пикселей
     GLFWwindow *window = glfwCreateWindow(800, 800, "flappy_crab", NULL, NULL);
     // проверка на ошибки в создании окна
@@ -119,24 +98,24 @@ int main()
     VAO1.Unbind();
     VBO1.Unbind();
     EBO1.Unbind();
-    
-     // Настраиваем ортографическую камеру (800x800)
+
+    // Настраиваем ортографическую камеру (800x800)
     float scrWidth = 800.0f;
     float scrHeight = 800.0f;
     glm::mat4 projection = glm::ortho(0.0f, scrWidth, scrHeight, 0.0f, -1.0f, 1.0f);
 
-    //Текстура
+    // Текстура краба
     Texture crab("Textures/crabik/crabik_red.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
     crab.texUnit(shaderProgram, "tex0", 0);
 
+    // Текстура сетки рыбаков
     Texture column("Textures/setka/setka3.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
     column.texUnit(shaderProgram, "tex0", 0);
 
-    
-    Sprite player1(&crab, 64.0f, 64.0f, projection);
-    Sprite obstacle(&column, 128.0f, 256.0f, projection);
-    
-    obstacle.setPos({800.0f, 400.0f});
+    Sprite player1(&crab, 64.0f, 64.0f, projection);      // спрайт игрока
+    Sprite obstacle(&column, 128.0f, 256.0f, projection); // спрайт препятствия
+
+    obstacle.setPos({400.0f, 400.0f});
 
     shaderProgram.Activate();
 
@@ -144,12 +123,16 @@ int main()
     int modelLoc = glGetUniformLocation(shaderProgram.ID, "uModel");
     int projLoc = glGetUniformLocation(shaderProgram.ID, "uProjection");
 
-   
     // Main while loop
     // Включаем смешивание цветов (достаточно вызвать один раз при инициализации)
     glEnable(GL_BLEND);
     // Устанавливаем стандартную формулу прозрачности
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    bool wPressedLastFrame = false; // Была ли нажата W в прошлом кадре
+
+  
+    
     while (!glfwWindowShouldClose(window))
     {
         // 1. Расчет времени
@@ -157,24 +140,43 @@ int main()
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
-        // 2. Ввод
-        processInput(window, deltaTime);
+       //2. Ввод игрока
+        bool wPressedNow = (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS);
+
+        // Срабатывает ТОЛЬКО в момент нажатия 
+        if (wPressedNow && !wPressedLastFrame)
+        {
+            velocityY = jumpImpulse; // Мгновенно задаем резкую скорость вверх
+        }
+        wPressedLastFrame = wPressedNow;
+
+        // Гравитация действует на краба всегда (плавно гасит рывок и тянет вниз)
+        velocityY += gravity * deltaTime;
+
+        // Ограничиваем максимальную скорость падения
+        if (velocityY > maxFallSpeed)
+            velocityY = maxFallSpeed;
+
+        // Двигаем игрока
+        playerPos.y += velocityY * deltaTime;
+
 
         glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
         // Clean the back buffer and assign the new color to it
         glClear(GL_COLOR_BUFFER_BIT);
 
-        
         shaderProgram.Activate();
-        VAO1.Bind(); 
-        
+        VAO1.Bind();
+
+        cout << player1.aabb_collide(obstacle) << endl;
+
         player1.setPos(playerPos);
         // Рисуем первого краба
         player1.draw(projLoc, modelLoc);
-        
-        obstacle.move({-1.0, 0.0}, deltaTime, 200.0f);
+
+        // obstacle.move({-1.0, 0.0}, deltaTime, 200.0f);
         obstacle.draw(projLoc, modelLoc);
-        //player2.draw(projLoc, modelLoc);
+        // player2.draw(projLoc, modelLoc);
 
         // crab.Unbind();
 
