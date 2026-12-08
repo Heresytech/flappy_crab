@@ -7,6 +7,7 @@ class Obstacle
         Sprite column2;
         float Height1;
         float Gap;
+        Obstacle();
         Obstacle(Texture *texture, float height1, float gap, glm::mat4 proj); //текстура, высота первого препятствия 
         void draw(int projLoc, int modelLoc); //ф - ция прорисовки спрайта(в главном цикле) аргументы(адрес матрицы проекцииб адрес матрицы модели)
         void setPos_Bottom_Top(); //ф - ция установки координат объекта

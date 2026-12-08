@@ -13,9 +13,11 @@
 #include "glm/glm.hpp"
 #include "glm/gtc/matrix_transform.hpp"
 #include "glm/gtc/type_ptr.hpp"
-#include  <vector>
+#include <cstdlib>
+#include <vector>
+#include <ctime>
+#include <string>
 glm::vec2 playerPos = glm::vec2(400.0f, 300.0f);
-
 
 // Vertices(player and stuff) coordinates
 GLfloat vertices[] =
@@ -37,16 +39,19 @@ GLuint indices[] =
 using namespace std;
 int main()
 {
+    bool cooked = false;
+    bool dodged = false;
+    int score = 0;              // сколько колонок прошли
     float playerSpeed = 300.0f; // Скорость в пикселях в секунду
     float deltaTime = 0.0f;
     float lastFrame = 0.0f;
     float velocityY = 0.0f;            // Текущая вертикальная скорость
-    const float jumpImpulse = -400.0f; // Сила мгновенного рывка вверх (пикс/с)
-    const float gravity = 900.0f;     // Постоянная гравитация вниз (пикс/с²)
+    const float jumpImpulse = -300.0f; // Сила мгновенного рывка вверх (пикс/с)
+    const float gravity = 900.0f;      // Постоянная гравитация вниз (пикс/с²)
     const float maxFallSpeed = 600.0f; // Максимальная скорость падения
 
-  
-   
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
+
     // инициализация GLFW
     glfwInit();
 
@@ -57,7 +62,7 @@ int main()
     // говорим либе, что используем CORE profile
     // это значит, что мы используем современные ф-ции
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    
+
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE); // окно не изменить
     // создаем окно GLFW 800x800 пикселей
     GLFWwindow *window = glfwCreateWindow(800, 800, "flappy_crab", NULL, NULL);
@@ -111,13 +116,11 @@ int main()
     Texture column("Textures/setka/setka3.png", GL_TEXTURE_2D, GL_TEXTURE0, GL_RGBA, GL_UNSIGNED_BYTE);
     column.texUnit(shaderProgram, "tex0", 0);
 
-    Sprite player1(&crab, 64.0f, 64.0f, projection);      // спрайт игрока
-    
-    Obstacle obst1(&column, 500.0f, 150.0f, projection);
+    Sprite player1(&crab, 64.0f, 64.0f, projection); // спрайт игрока
+    player1.setPos(playerPos);
+
+    Obstacle obst1(&column, 300.0f, 150.0f, projection); // класс препятствия
     obst1.setPos_Bottom_Top();
-
-   
-
     shaderProgram.Activate();
 
     // Получаем локации uniform-переменных до цикла
@@ -130,10 +133,10 @@ int main()
     // Устанавливаем стандартную формулу прозрачности
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+    bool isPaused = true;           // Игра начинается на паузе
     bool wPressedLastFrame = false; // Была ли нажата W в прошлом кадре
-
-  
-    
+    bool enterPressedLastFrame = false;
+    glfwSetWindowTitle(window, "flappy_crab - Press W to Start");
     while (!glfwWindowShouldClose(window))
     {
         // 1. Расчет времени
@@ -141,52 +144,96 @@ int main()
         deltaTime = currentFrame - lastFrame;
         lastFrame = currentFrame;
 
-       //2. Ввод игрока
+        // 2. Отслеживаем нажатия клавиш W и Enter
         bool wPressedNow = (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS);
-
-        // Срабатывает ТОЛЬКО в момент нажатия 
-        if (wPressedNow && !wPressedLastFrame)
-        {
-            velocityY = jumpImpulse; // Мгновенно задаем резкую скорость вверх
-        }
+        bool wJustPressed = (wPressedNow && !wPressedLastFrame);
         wPressedLastFrame = wPressedNow;
 
-        // Гравитация действует на краба всегда (плавно гасит рывок и тянет вниз)
-        velocityY += gravity * deltaTime;
+        bool enterPressedNow = (glfwGetKey(window, GLFW_KEY_ENTER) == GLFW_PRESS);
+        bool enterJustPressed = (enterPressedNow && !enterPressedLastFrame);
+        enterPressedLastFrame = enterPressedNow;
 
-        // Ограничиваем максимальную скорость падения
-        if (velocityY > maxFallSpeed)
-            velocityY = maxFallSpeed;
+        // Если игра на паузе — ждём нажатия Enter для старта
+        if (isPaused)
+        {
+            if (cooked)
+            {
+                glfwSetWindowTitle(window, ("part of the team, part of the soup! Press Enter to beat ur previous score: " + to_string(score)).c_str());
+            }
+            else
+            {
+                glfwSetWindowTitle(window, "flappy_crab - Press Enter to Start");
+            }
 
-        // Двигаем игрока
-        playerPos.y += velocityY * deltaTime;
+            // Запускаем игру только при нажатии Enter
+            if (enterJustPressed)
+            {
+                // Респавн игрока и препятствия при старте
+                playerPos = glm::vec2(400.0f, 300.0f);
+                obst1 = {&column, static_cast<float>(200 + (std::rand() % 201)), 150.0f, projection};
+                obst1.setPos_Bottom_Top();
 
+                score = 0;
+                dodged = false;
+                cooked = false;
+                isPaused = false;
+                velocityY = jumpImpulse; // Первый рывок вверх при старте
+                glfwSetWindowTitle(window, "flappy_crab");
+            }
+        }
+        else // Игра запущена — работает обычная физика
+        {
+            if (wJustPressed)
+            {
+                velocityY = jumpImpulse;
+            }
 
+            velocityY += gravity * deltaTime;
+            if (velocityY > maxFallSpeed)
+                velocityY = maxFallSpeed;
+
+            playerPos.y += velocityY * deltaTime;
+            player1.setPos(playerPos);
+
+            // Движение препятствий и проверка столкновений
+            obst1.move({-1.0f, 0.0f}, deltaTime, 100.0f);
+
+            // Проверка столкновений с колонной и границами экрана (с учётом половины высоты краба 32.0f)
+            if (obst1.aabb_collide(player1) || playerPos.y - 32.0f < 0.0f || playerPos.y + 32.0f > 800.0f)
+            {
+                isPaused = true;
+                cooked = true;
+            }
+
+            // Проверка прохождения колонны
+            if (!dodged && obst1.column1.position.x + obst1.column1.Width < playerPos.x - 32.0f)
+            {
+                dodged = true;
+                score++;
+            }
+
+            // Спавн новой колонки
+            if (obst1.column1.position.x < -obst1.column1.Width)
+            {
+                obst1 = {&column, static_cast<float>(200 + (std::rand() % 201)), 150.0f, projection};
+                obst1.setPos_Bottom_Top();
+                dodged = false;
+            }
+
+            glfwSetWindowTitle(window, ("flappy_crab[SCORE]: " + to_string(score)).c_str());
+        }
+        // 3. Отрисовка сцены
         glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
-        // Clean the back buffer and assign the new color to it
         glClear(GL_COLOR_BUFFER_BIT);
 
         shaderProgram.Activate();
         VAO1.Bind();
 
-     
-
-        player1.setPos(playerPos);
-        // Рисуем  краба
         player1.draw(projLoc, modelLoc);
-
-      
         obst1.draw(projLoc, modelLoc);
-        // player2.draw(projLoc, modelLoc);
 
-        // crab.Unbind();
-
-        // Swap the back buffer with the front buffer
         glfwSwapBuffers(window);
-        // Take care of all GLFW events
         glfwPollEvents();
-
-        // Specify the color of the background
     }
 
     VAO1.Delete();
@@ -195,9 +242,9 @@ int main()
     column.Delete();
     crab.Delete();
     shaderProgram.Delete();
-    // Delete window before ending the program
+
     glfwDestroyWindow(window);
-    // Terminate GLFW before ending the program
+
     glfwTerminate();
     return 0;
 }
