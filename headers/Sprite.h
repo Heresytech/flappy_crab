@@ -14,11 +14,12 @@ class Sprite
     Texture *tex;
     glm::mat4 projection;
     float Width, Height;
+       Sprite();
        Sprite(Texture *texture, float width, float height, glm::mat4 proj);
        void draw(int projLoc, int modelLoc); //ф - ция прорисовки спрайта(в главном цикле) аргументы(адрес матрицы проекцииб адрес матрицы модели)
        void setPos(glm::vec2 pos); //ф - ция установки координат объекта
        void move(glm::vec2 pos, float delta_time, float speed); //ф - ция передвижения
-       bool aabb_collide(Sprite spr);
+       bool aabb_collide(Sprite &spr);
 };
 
 #endif
